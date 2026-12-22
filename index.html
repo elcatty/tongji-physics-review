@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="以同济大学大学物理 B 的课程作业、课堂测试与历年期末考点为基准，整理力学、刚体、振动波动、热学、电磁学、光学、相对论与量子基础的全书知识点和题库。">
+  <meta name="theme-color" content="#101A2E">
+  <meta property="og:title" content="同济大学物理 B 复习">
+  <meta property="og:description" content="以同济大学大学物理 B 的课程作业、课堂测试与历年期末考点为基准，整理力学、刚体、振动波动、热学、电磁学、光学、相对论与量子基础的全书知识点和题库。">
+  <meta property="og:type" content="website">
+  <title>同济大学物理 B 复习</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B84A32'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff'%3E大%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/custom.css">
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <a class="brand" href="#/" aria-label="同济大学物理 B 复习 首页">
+        <span class="brand__mark" aria-hidden="true">大</span>
+        <span>
+          <span class="brand__name">大物 B 复习</span>
+          <span class="brand__sub">UNIVERSITY PHYSICS B</span>
+        </span>
+      </a>
+      <nav class="nav" id="sidebarNav" aria-label="站点导航"></nav>
+      <div class="sidebar__foot">
+        <div class="side-count">
+          <div>
+            <div class="side-count__label">复习进度</div>
+            <div class="side-count__value" id="sideCount">10 章 · 本地保存</div>
+          </div>
+          <span class="side-count__dot" aria-hidden="true"></span>
+        </div>
+        <div class="sidebar__links">
+          <a class="side-link" id="hubLink" href="#"><span>← 学习中心</span></a>
+          <div class="sidebar__tools">
+            <button class="theme-btn" id="paletteBtnSide" type="button" aria-label="打开配色主题面板" title="配色主题" aria-haspopup="dialog" aria-expanded="false"></button>
+            <button class="theme-btn" id="themeBtnSide" type="button" aria-label="切换浅色/深色主题" title="切换主题"></button>
+          </div>
+        </div>
+        <div class="sidebar__links">
+          <a class="side-link" id="sideRepo" href="#" target="_blank" rel="noopener">GitHub 仓库</a>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="topbar__menu" id="menuBtn" type="button" aria-label="打开导航菜单" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <div class="crumb" aria-label="当前位置">
+          <span class="crumb__root">大物 B 复习</span>
+          <span class="crumb__sep">/</span>
+          <span class="crumb__current" id="crumbCurrent">总览</span>
+        </div>
+        <div class="topbar__spacer"></div>
+        <button class="topbar__search" id="searchBtn" type="button" aria-label="搜索全站">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索笔记、题目、公式</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button class="topbar__palette" id="paletteBtnTop" type="button" aria-label="切换配色主题" title="切换配色主题" aria-haspopup="dialog" aria-expanded="false" aria-controls="themePanel">
+          <span class="topbar__palette-dot" aria-hidden="true"></span>
+          <span class="topbar__palette-label" id="paletteBtnLabel">暖纸</span>
+          <svg class="icon chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 12 16 19 9"/></svg>
+        </button>
+        <div class="topbar__count" id="topCount" aria-live="off">10 章 · 本地保存</div>
+        <button class="topbar__theme" id="themeBtnTop" type="button" aria-label="切换浅色/深色主题"></button>
+      </header>
+
+      <main id="main-content" class="page" tabindex="-1">
+        <div id="app" aria-live="polite"></div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer__inner">
+          <div>
+            <strong>同济大学物理 B 复习</strong>
+            <p>以同济大学大学物理 B 的课程作业、课堂测试与历年期末考点为基准，整理力学、刚体、振动波动、热学、电磁学、光学、相对论与量子基础的全书知识点和题库。</p>
+          </div>
+          <div class="footer__links">
+            <a id="footerRepo" href="#" target="_blank" rel="noopener">GitHub 仓库</a>
+            <a href="https://elcatty.github.io/tongji-study-hub/">返回学习中心</a>
+            <a href="#/workspace">我的复习档案</a>
+            <a href="#/learn">全书知识点</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="theme-panel" id="themePanel" role="dialog" aria-label="主题与配色" aria-hidden="true"></div>
+
+  <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站搜索">
+    <div class="search-modal__backdrop" data-search-close></div>
+    <div class="search-modal__panel">
+      <div class="search-modal__bar">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索：章节、笔记、题目、公式、资源…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+        <button class="search-modal__close" type="button" data-search-close>ESC</button>
+      </div>
+      <div class="search-modal__results" id="searchResults"></div>
+      <div class="search-foot"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span><span>笔记、题目、公式与资源统一检索</span></div>
+    </div>
+  </div>
+
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+  <noscript><div style="padding:24px;text-align:center;">本站需要启用 JavaScript 才能使用互动学习功能。</div></noscript>
+  <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
