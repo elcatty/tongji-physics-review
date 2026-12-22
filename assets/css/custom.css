@@ -49,4 +49,46 @@
   .hero { grid-template-columns: 1fr; gap: 20px; }
   .fact-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page { padding: 24px 18px 70px; }
+  .note-layout { grid-template-columns: 1fr; }
+  .note-side { position: static; }
 }
+
+/* Obsidian 风格：双链、反向链接、习题册、知识图谱 */
+.wiki-link { color: var(--accent); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font-weight: 600; }
+.wiki-link:hover { text-decoration-style: solid; }
+.wiki-link--missing { color: var(--muted); text-decoration: underline dotted; font-weight: 400; }
+.note-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.note-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 86px; }
+.note-side__card { padding: 16px; }
+.note-side__meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; margin: 8px 0 12px; }
+.side-link-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.side-link-item { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border-radius: 8px; color: var(--ink-2); font-size: 13px; line-height: 1.5; text-decoration: none; }
+.side-link-item:hover { background: var(--surface-2); color: var(--accent); }
+.side-link-item svg { flex: none; margin-top: 2px; opacity: .75; }
+.book-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.book-card h3 { margin: 6px 0 8px; font-size: 17px; }
+.book-card .res-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.book-q-card h3 { font-size: 16px; }
+.graph-card { padding: 18px; overflow: hidden; }
+.graph-svg { width: 100%; height: auto; display: block; max-height: 760px; }
+.graph-edge { stroke: var(--line); stroke-width: 1; opacity: .55; }
+.graph-edge--link { stroke: var(--accent); stroke-width: 1.1; opacity: .42; }
+.graph-node circle { cursor: pointer; stroke: #fff; stroke-width: 1.5; transition: r .15s ease; }
+.graph-node:hover circle { r: 9; stroke: var(--accent); stroke-width: 2; }
+.graph-hub text { fill: #fff; font-size: 13px; font-weight: 700; pointer-events: none; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.graph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.graph-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+@media (max-width: 900px) { .book-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .book-grid { grid-template-columns: 1fr; } }
+.study-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font-size: 13px; }
+.study-steps i { color: var(--muted); font-style: normal; }
+.study-steps span { white-space: nowrap; }
+.note-examples { margin-top: 1.8em; padding-top: 1em; border-top: 1px solid var(--line); }
+.note-examples > h2 { font-size: 1.3em; margin-bottom: .7em; }
+.example-block { margin: 1em 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.example-block__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.example-block__head strong { color: var(--ink); }
+.example-answer { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.example-answer summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+.example-answer .md-body { margin-top: 8px; font-size: 14.5px; }

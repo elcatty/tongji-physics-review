@@ -1,13 +1,29 @@
 // 通用学习站应用：哈希路由、章节笔记、题库、模拟卷、公式、资源与本地学习档案。
-import { SITE, NAV, CHAPTERS, NOTES, QUESTIONS, EXAMS, FORMULAS, RESOURCES, STUDY_TIPS } from './data.js';
+import * as DATA from './data.js?v=20261222-3';
+const { SITE, NAV, CHAPTERS, NOTES, QUESTIONS, EXAMS, FORMULAS, RESOURCES, STUDY_TIPS, BOOK_NOTES = [], BOOK_SECTIONS = [] } = DATA;
 import { Store, streakDays } from './store.js';
 import { icon, esc, toast, copyText, downloadText, ring, emptyState, fmtDate } from './ui.js';
 import { PALETTES, PALETTE_MAP, DEFAULT_PALETTE } from './themes.js';
 
+const CONCEPT_NOTES = NOTES.filter((n) => n.kind !== 'exercise');
 const noteMap = new Map(NOTES.map((n) => [n.id, n]));
 const questionMap = new Map(QUESTIONS.map((q) => [q.id, q]));
 const examMap = new Map(EXAMS.map((e) => [e.id, e]));
 const chapterMap = new Map(CHAPTERS.map((c) => [c.id, c]));
+
+const NAV_ALL = (() => {
+  const nav = NAV.map((g) => ({ ...g, items: g.items.map((it) => ({ ...it })) }));
+  const learn = nav.find((g) => g.label === '学习') || nav[1];
+  if (learn) {
+    if (BOOK_SECTIONS.length && !learn.items.some((it) => it.id === 'book')) {
+      learn.items.splice(1, 0, { id: 'book', path: 'book', label: '习题册', icon: 'target', desc: '按章节顺序的原书习题' });
+    }
+    if (!learn.items.some((it) => it.id === 'graph')) {
+      learn.items.push({ id: 'graph', path: 'graph', label: '知识图谱', icon: 'link', desc: '笔记之间的链接网络' });
+    }
+  }
+  return nav;
+})();
 
 const ui = {
   quizChapter: '全部', quizType: '全部', quizStatus: '全部', quizQuery: '',
@@ -45,7 +61,8 @@ function navigate(path) {
   const target = '#/' + clean;
   if (location.hash === target) renderRoute(); else location.hash = target;
 }
-function chapterNotes(chapterId) { return NOTES.filter((n) => n.chapter === chapterId); }
+function chapterNotes(chapterId) { return CONCEPT_NOTES.filter((n) => n.chapter === chapterId); }
+function chapterBookNotes(chapterId) { return BOOK_NOTES.filter((n) => n.chapter === chapterId); }
 function chapterProgress(chapterId) {
   const list = chapterNotes(chapterId);
   const st = Store.get();
@@ -54,8 +71,8 @@ function chapterProgress(chapterId) {
 }
 function overallProgress() {
   const st = Store.get();
-  const done = NOTES.filter((n) => st.completed[n.id]).length;
-  return { done, total: NOTES.length, pct: NOTES.length ? Math.round((done / NOTES.length) * 100) : 0 };
+  const done = CONCEPT_NOTES.filter((n) => st.completed[n.id]).length;
+  return { done, total: CONCEPT_NOTES.length, pct: CONCEPT_NOTES.length ? Math.round((done / CONCEPT_NOTES.length) * 100) : 0 };
 }
 
 /* ── 通用片段 ─────────────────────────────────────────────────────────── */
@@ -119,6 +136,13 @@ function noteRow(n) {
     <div class="res-card__foot"><a class="res-card__link" href="#/learn/note/${esc(n.id)}">打开笔记 ${icon('arrowRight', 14)}</a><span class="small muted">${n.minutes || 5} 分钟</span></div>
   </article>`;
 }
+function bookSectionCard(s) {
+  return `<article class="res-card book-card">
+    <div class="res-card__top"><div class="res-card__badges"><span class="badge badge--soft">${esc(s.pages || '')}</span><span class="badge badge--soft">${s.count} 题</span></div></div>
+    <h3><a href="#/book/${esc(s.id)}">${esc(s.title)}</a></h3>
+    <div class="res-card__foot"><a class="res-card__link" href="#/book/${esc(s.id)}">按顺序做题 ${icon('arrowRight', 14)}</a>${s.noteId ? `<a class="small muted" href="#/learn/note/${esc(s.noteId)}">看本节精讲</a>` : ''}</div>
+  </article>`;
+}
 
 /* ── 首页 ─────────────────────────────────────────────────────────────── */
 function renderHome() {
@@ -126,7 +150,7 @@ function renderHome() {
   const p = overallProgress();
   const streak = streakDays();
   const wrongCount = Object.keys(st.wrong).length;
-  const next = NOTES.find((n) => !st.completed[n.id]) || NOTES[0];
+  const next = CONCEPT_NOTES.find((n) => !st.completed[n.id]) || CONCEPT_NOTES[0];
   const featuredResources = RESOURCES.slice(0, 4);
   const featured = CHAPTERS.slice(0, 6);
   return `
@@ -141,7 +165,7 @@ function renderHome() {
         <a class="btn btn--soft btn--lg" href="#/exams">${icon('file', 17)} 总复习 / 模拟卷</a>
       </div>
       <div class="hero__meta">
-        <span>${icon('checkCircle', 14)} ${CHAPTERS.length} 章 · ${NOTES.length} 篇笔记 · ${QUESTIONS.length} 道题</span>
+        <span>${icon('checkCircle', 14)} ${CHAPTERS.length} 章 · ${CONCEPT_NOTES.length} 篇知识笔记${BOOK_SECTIONS.length ? ` · ${BOOK_SECTIONS.length} 节习题` : ''} · ${QUESTIONS.length} 道题</span>
         <span>${icon('checkCircle', 14)} 进度只存本机，无需注册</span>
         <span>${icon('checkCircle', 14)} 支持导出 / 导入学习档案</span>
       </div>
@@ -170,7 +194,8 @@ function renderHome() {
 
   <section class="fact-strip" aria-label="站内数据">
     <div class="fact"><div class="fact__label">${icon('book', 14)} 章节</div><div class="fact__value">${CHAPTERS.length}</div><div class="fact__sub">按同济课程顺序整理</div></div>
-    <div class="fact"><div class="fact__label">${icon('file', 14)} 知识笔记</div><div class="fact__value">${NOTES.length}</div><div class="fact__sub">概念、定理、例题与易错点</div></div>
+    <div class="fact"><div class="fact__label">${icon('file', 14)} 知识笔记</div><div class="fact__value">${CONCEPT_NOTES.length}</div><div class="fact__sub">概念、定理、例题与易错点</div></div>
+    ${BOOK_NOTES.length ? `<div class="fact"><div class="fact__label">${icon('target', 14)} 习题精讲</div><div class="fact__value">${BOOK_NOTES.length}</div><div class="fact__sub">按原书小节顺序排列</div></div>` : ''}
     <div class="fact"><div class="fact__label">${icon('target', 14)} 练习题</div><div class="fact__value">${QUESTIONS.length}</div><div class="fact__sub">含答案、解析与错题本</div></div>
     <div class="fact"><div class="fact__label">${icon('layers', 14)} 模拟卷</div><div class="fact__value">${EXAMS.length}</div><div class="fact__sub">限时训练与自评</div></div>
   </section>
@@ -233,13 +258,27 @@ function renderChapter(ctx, chapterId) {
   const c = chapterMap.get(chapterId);
   if (!c) return emptyState('章节不存在', '请返回章节列表重新选择。', 'alert');
   const list = chapterNotes(c.id);
+  const bookList = BOOK_SECTIONS.filter((s) => s.chapter === c.id);
   const p = chapterProgress(c.id);
   return `
   <div class="row row--between row--wrap" style="margin-bottom:14px;"><a class="btn btn--ghost btn--sm" href="#/learn">${icon('arrowRight', 14)} 返回章节列表</a><a class="btn btn--soft btn--sm" href="#/quiz?chapter=${esc(c.id)}">${icon('target', 14)} 做本章题</a></div>
   ${pageHead(`CHAPTER ${String(c.no).padStart(2, '0')}`, esc(c.title), esc(c.summary || c.subtitle || ''), `<span class="chip">${p.done}/${p.total} 已学</span>`)}
   <div class="progress" style="margin-bottom:22px;"><span style="width:${p.pct}%"></span></div>
+  <div class="study-steps"><span>① 读知识笔记</span><i>→</i><span>② 看习题精讲</span><i>→</i><span>③ 按顺序做题</span><i>→</i><span>④ 章节测验</span></div>
   ${c.sections?.length ? `<div class="card" style="margin-bottom:18px;"><div class="card__label">SECTION MAP</div><div class="chip-row" style="margin-top:10px;">${c.sections.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div></div>` : ''}
-  <div class="grid grid--2">${list.map(noteRow).join('')}</div>`;
+  <div class="section-head"><div class="section-head__left"><div class="section-head__kicker">CONCEPT NOTES</div><h2>本章知识笔记</h2></div></div>
+  <div class="grid grid--2">${list.map(noteRow).join('')}</div>
+  ${bookList.length ? `<section class="section"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">EXERCISE BOOK</div><h2>本章习题册</h2><p>按原书小节顺序排列；先读精讲，再做本节题目。</p></div><a class="section-head__link" href="#/book?chapter=${esc(c.id)}">查看本章习题册 ${icon('arrowRight', 14)}</a></div><div class="book-grid">${bookList.map(bookSectionCard).join('')}</div></section>` : ''}`;
+}
+function noteMiniLink(id, label) {
+  const x = noteMap.get(id);
+  if (!x) return '';
+  return `<a class="side-link-item" href="#/learn/note/${esc(x.id)}">${icon(x.kind === 'exercise' ? 'target' : 'book', 14)}<span>${esc(label || x.shortTitle || x.title)}</span></a>`;
+}
+function questionExcerpt(q) {
+  let ex = String(q.excerpt || '').replace(/\[?公式\]?/g, '').trim();
+  if (/\\|\$|\{|\}/.test(ex)) return q.source || '点击查看完整题目与解析';
+  return ex.length >= 4 ? ex : (q.source || '点击查看完整题目与解析');
 }
 function renderNote(ctx, noteId) {
   const n = noteMap.get(noteId);
@@ -247,30 +286,47 @@ function renderNote(ctx, noteId) {
   const st = Store.get();
   const done = st.completed[n.id];
   const bm = st.bookmarks.includes(n.id);
-  const siblings = chapterNotes(n.chapter);
+  const isBook = n.kind === 'exercise';
+  const siblings = isBook ? chapterBookNotes(n.chapter) : chapterNotes(n.chapter);
   const idx = siblings.findIndex((x) => x.id === n.id);
   const prev = idx > 0 ? siblings[idx - 1] : null;
   const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
-  const related = QUESTIONS.filter((q) => q.chapter === n.chapter).slice(0, 4);
+  const related = isBook
+    ? QUESTIONS.filter((q) => q.bookSection === n.bookSection)
+    : QUESTIONS.filter((q) => q.chapter === n.chapter && q.kind !== 'review').slice(0, 4);
+  const links = (n.links || []).slice(0, 8).map((id) => noteMiniLink(id)).filter(Boolean).join('');
+  const fallbackLinks = !links ? siblings.filter((x) => x.id !== n.id).slice(0, 6).map((x) => noteMiniLink(x.id)).join('') : '';
+  const backIds = n.backlinks || [];
+  const backs = backIds.slice(0, 8).map((id) => noteMiniLink(id)).filter(Boolean).join('');
+  const moreBacks = backIds.length > 8 ? `<div class="small muted" style="margin-top:6px;">还有 ${backIds.length - 8} 篇引用…</div>` : '';
+  const bookCount = isBook ? related.length : QUESTIONS.filter((q) => q.chapter === n.chapter).length;
   return `
   <div class="row row--between row--wrap" style="margin-bottom:14px;">
-    <a class="btn btn--ghost btn--sm" href="#/learn/ch/${esc(n.chapter)}">${icon('arrowRight', 14)} 返回 ${esc(chapterLabel(n.chapter))}</a>
+    <a class="btn btn--ghost btn--sm" href="${isBook ? '#/book' : `#/learn/ch/${esc(n.chapter)}`}">${icon('arrowRight', 14)} ${isBook ? '返回习题册' : `返回 ${esc(chapterLabel(n.chapter))}`}</a>
     <div class="btn-row">
       <button class="btn ${done ? 'btn--soft' : 'btn--accent'} btn--sm" type="button" data-toggle-complete="${esc(n.id)}">${icon(done ? 'checkCircle' : 'check', 14)} ${done ? '已学完' : '标记已学'}</button>
       <button class="btn btn--ghost btn--sm" type="button" data-toggle-bookmark="${esc(n.id)}">${icon('bookmark', 14)} ${bm ? '已收藏' : '收藏'}</button>
     </div>
   </div>
-  <article class="card" style="padding:clamp(18px,3vw,34px);">
-    <div class="page-head__eyebrow">${esc(n.section || '')} · ${n.minutes || 5} MIN</div>
-    <h1 style="font-family:var(--font-serif);font-size:clamp(28px,3.4vw,42px);line-height:1.25;margin:6px 0 12px;">${esc(n.title)}</h1>
-    <div class="chip-row" style="margin-bottom:18px;">${(n.tags || []).map((t) => `<span class="chip chip--muted">${esc(t)}</span>`).join('')}</div>
-    <div class="md-body">${n.html || ''}</div>
-  </article>
-  <div class="row row--between row--wrap" style="margin-top:18px;">
-    <div>${prev ? `<a class="btn btn--ghost btn--sm" href="#/learn/note/${esc(prev.id)}">${icon('arrowRight', 14)} ${esc(prev.title)}</a>` : ''}</div>
-    <div>${next ? `<a class="btn btn--accent btn--sm" href="#/learn/note/${esc(next.id)}">${esc(next.title)} ${icon('arrowRight', 14)}</a>` : ''}</div>
+  <div class="note-layout">
+    <article class="card note-main" style="padding:clamp(18px,3vw,34px);">
+      <div class="page-head__eyebrow">${esc(n.section || '')}${n.pages ? ` · 原书 ${esc(n.pages)}` : ''} · ${n.minutes || 5} MIN</div>
+      <h1 style="font-family:var(--font-serif);font-size:clamp(28px,3.4vw,42px);line-height:1.25;margin:6px 0 12px;">${esc(n.title)}</h1>
+      <div class="chip-row" style="margin-bottom:18px;">${(n.tags || []).map((t) => `<span class="chip chip--muted">${esc(t)}</span>`).join('')}${isBook ? `<span class="chip">${bookCount} 道题</span>` : ''}</div>
+      <div class="md-body">${n.html || ''}</div>
+    </article>
+    <aside class="note-side">
+      <div class="card note-side__card"><div class="card__label">ON THIS PAGE</div><div class="note-side__meta"><span>${isBook ? '习题精讲' : '知识笔记'}</span><span>${esc(chapterLabel(n.chapter))}</span></div><a class="btn btn--soft btn--sm" href="#/graph?note=${esc(n.id)}">${icon('link', 14)} 在知识图谱中查看</a></div>
+      ${links ? `<div class="card note-side__card"><div class="card__label">LINKS · 本页链接</div><div class="side-link-list">${links}</div></div>` : (fallbackLinks ? `<div class="card note-side__card"><div class="card__label">RELATED · 同章笔记</div><div class="side-link-list">${fallbackLinks}</div></div>` : '')}
+      ${backs ? `<div class="card note-side__card"><div class="card__label">BACKLINKS · 被引用</div><div class="side-link-list">${backs}</div>${moreBacks}</div>` : ''}
+      ${related.length ? `<div class="card note-side__card"><div class="card__label">PRACTICE · ${isBook ? '本节题目' : '相关练习'}</div><div class="side-link-list">${related.slice(0, 6).map((q) => `<a class="side-link-item" href="#/quiz/q/${esc(q.id)}">${icon('target', 14)}<span>${esc(q.title || q.id)}</span></a>`).join('')}</div>${isBook ? `<a class="section-head__link" href="#/book/${esc(n.bookSection)}">查看本节全部 ${related.length} 题 ${icon('arrowRight', 14)}</a>` : `<a class="section-head__link" href="#/quiz?chapter=${esc(n.chapter)}">去做本章题 ${icon('arrowRight', 14)}</a>`}</div>` : ''}
+    </aside>
   </div>
-  ${related.length ? `<section class="section"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">PRACTICE</div><h2>相关练习</h2></div><a class="section-head__link" href="#/quiz?chapter=${esc(n.chapter)}">全部 ${QUESTIONS.filter((q) => q.chapter === n.chapter).length} 题 ${icon('arrowRight', 14)}</a></div><div class="grid grid--2">${related.map(questionRow).join('')}</div></section>` : ''}`;
+  <div class="row row--between row--wrap" style="margin-top:18px;">
+    <div>${prev ? `<a class="btn btn--ghost btn--sm" href="#/learn/note/${esc(prev.id)}">${icon('arrowRight', 14)} ${esc(prev.shortTitle || prev.title)}</a>` : ''}</div>
+    <div>${next ? `<a class="btn btn--accent btn--sm" href="#/learn/note/${esc(next.id)}">${esc(next.shortTitle || next.title)} ${icon('arrowRight', 14)}</a>` : ''}</div>
+  </div>
+  ${related.length ? `<section class="section"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">PRACTICE</div><h2>${isBook ? '本节题目（按原书顺序）' : '相关练习'}</h2></div><a class="section-head__link" href="${isBook ? `#/book/${esc(n.bookSection)}` : `#/quiz?chapter=${esc(n.chapter)}`}">${isBook ? '进入本节练习' : `全部 ${QUESTIONS.filter((q) => q.chapter === n.chapter).length} 题`} ${icon('arrowRight', 14)}</a></div><div class="grid grid--2">${related.map(questionRow).join('')}</div></section>` : ''}`;
 }
 
 /* ── 题库 ─────────────────────────────────────────────────────────────── */
@@ -280,12 +336,29 @@ function questionRow(q) {
   return `<article class="res-card">
     <div class="res-card__top"><div class="res-card__badges"><span class="badge badge--soft">${esc(chapterLabel(q.chapter))}</span><span class="badge badge--soft">${esc(typeLabel(q.type))}</span><span class="badge badge--soft">难度 ${'★'.repeat(q.difficulty || 2)}</span>${wrong ? '<span class="badge badge--soft" style="color:var(--red);">错题</span>' : ''}</div></div>
     <h3><a href="#/quiz/q/${esc(q.id)}">${esc(q.title || `第 ${q.no || ''} 题`)}</a></h3>
-    <p class="res-card__why">${esc(q.excerpt || q.source || '')}</p>
+    <p class="res-card__why">${esc(questionExcerpt(q))}</p>
     <div class="res-card__foot"><a class="res-card__link" href="#/quiz/q/${esc(q.id)}">去做题 ${icon('arrowRight', 14)}</a><span class="small muted">${esc(questionStatus(q))}</span></div>
   </article>`;
 }
-function filteredQuestions() {
-  const st = Store.get();
+function quizGroupsHtml(list) {
+  const groups = [];
+  const map = new Map();
+  list.forEach((q) => {
+    const key = q.kind === 'review' ? 'review' : (q.kind === 'self' ? `self-${q.chapter}` : (q.bookSection ? `${q.chapter}|${q.bookSection}` : `${q.chapter}|all`));
+    if (!map.has(key)) { map.set(key, []); groups.push({ key, qs: map.get(key) }); }
+    map.get(key).push(q);
+  });
+  return groups.map((g) => {
+    const q = g.qs[0];
+    const isReview = g.key === 'review';
+    const isSelf = g.key.startsWith('self-');
+    const isChapterOnly = g.key.endsWith('|all');
+    const title = isReview ? '综合复习 · 总复习题' : (isSelf ? `${chapterLabel(q.chapter)} · 自编习题` : (isChapterOnly ? `${chapterLabel(q.chapter)} · 章节习题` : `${chapterLabel(q.chapter)} · ${q.sectionTitle || q.bookSection || '本节习题'}`));
+    const link = isReview ? '#/exams' : ((isSelf || isChapterOnly) ? `#/quiz?chapter=${q.chapter}` : `#/book/${q.bookSection}`);
+    return `<section class="section quiz-group"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">${isReview ? 'REVIEW' : esc(q.bookSection || '')}</div><h2>${esc(title)}</h2></div><a class="section-head__link" href="${link}">${isReview ? '进入总复习' : '按顺序做本节'} ${icon('arrowRight', 14)}</a></div><div class="grid grid--2">${g.qs.map(questionRow).join('')}</div></section>`;
+  }).join('');
+}
+function filteredQuestions() {  const st = Store.get();
   return QUESTIONS.filter((q) => {
     if (ui.quizChapter !== '全部' && q.chapter !== ui.quizChapter) return false;
     if (ui.quizType !== '全部' && q.type !== ui.quizType) return false;
@@ -310,7 +383,7 @@ function renderQuiz(ctx) {
   const list = filteredQuestions();
   const st = Store.get();
   return `
-  ${pageHead('QUESTION BANK', '题库', `共 ${QUESTIONS.length} 道题，覆盖 ${CHAPTERS.length} 章。支持章节、题型、状态筛选，做错自动进入错题本。`, `<button class="btn btn--soft btn--sm" type="button" data-random-question>${icon('refresh', 14)} 随机抽题</button>`)}
+  ${pageHead('QUESTION BANK', '题库', `共 ${QUESTIONS.length} 道题，覆盖 ${CHAPTERS.length} 章。默认按原书章节与小节顺序分组；支持章节、题型、状态筛选，做错自动进入错题本。`, `<button class="btn btn--soft btn--sm" type="button" data-random-question>${icon('refresh', 14)} 随机抽题</button>`)}
   <div class="res-toolbar">
     <div class="res-search">${icon('search', 17)}<input class="input" id="quizSearch" type="search" placeholder="搜索题目、知识点、来源…" value="${esc(ui.quizQuery)}" autocomplete="off"></div>
     <div class="res-filter-row"><span class="res-filter-label">章节</span><div class="res-chips">${chapters.map((c) => `<button type="button" class="filter-chip ${ui.quizChapter === c ? 'is-active' : ''}" data-quiz-chapter="${esc(c)}">${esc(c === '全部' ? '全部' : chapterLabel(c))}</button>`).join('')}</div></div>
@@ -318,7 +391,7 @@ function renderQuiz(ctx) {
     <div class="res-filter-row"><span class="res-filter-label">状态</span><div class="res-chips">${statuses.map((s) => `<button type="button" class="filter-chip ${ui.quizStatus === s ? 'is-active' : ''}" data-quiz-status="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
     <div class="res-meta-row"><span class="res-count"><strong>${list.length}</strong> / ${QUESTIONS.length} 道题 · 错题 <strong>${Object.keys(st.wrong).length}</strong></span><div class="btn-row"><button class="btn btn--ghost btn--sm" type="button" data-quiz-reset>${icon('refresh', 13)} 重置筛选</button></div></div>
   </div>
-  <div class="grid grid--2" id="quizList">${list.length ? list.map(questionRow).join('') : emptyState('没有匹配的题目', '试试减少筛选条件或清空搜索词。', 'search')}</div>`;
+  ${list.length ? quizGroupsHtml(list) : emptyState('没有匹配的题目', '试试减少筛选条件或清空搜索词。', 'search')}`;
 }
 function renderQuestion(ctx, qid) {
   const q = questionMap.get(qid);
@@ -330,6 +403,7 @@ function renderQuestion(ctx, qid) {
   const idx = list.findIndex((x) => x.id === q.id);
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
+  const relatedNotes = CONCEPT_NOTES.filter((n) => n.chapter === q.chapter).slice(0, 4);
   return `
   <div class="row row--between row--wrap" style="margin-bottom:14px;"><a class="btn btn--ghost btn--sm" href="#/quiz">${icon('arrowRight', 14)} 返回题库</a><div class="chip-row"><span class="chip">${esc(chapterLabel(q.chapter))}</span><span class="chip">${esc(typeLabel(q.type))}</span><span class="chip">难度 ${'★'.repeat(q.difficulty || 2)}</span></div></div>
   <article class="card" style="padding:clamp(18px,3vw,32px);">
@@ -343,6 +417,7 @@ function renderQuestion(ctx, qid) {
       ${q.explanation ? `<div class="callout" style="margin-top:12px;">${icon('lightbulb', 17)}<div><strong>解析</strong><div class="md-body">${q.explanation}</div></div></div>` : ''}
     </div>
     ${q.source ? `<p class="small muted" style="margin-top:16px;">来源：${esc(q.source)}</p>` : ''}
+    ${relatedNotes.length ? `<div class="card" style="margin-top:16px;"><div class="card__label">RELATED NOTES · 相关知识点</div><div class="side-link-list">${relatedNotes.map((n) => noteMiniLink(n.id)).join('')}</div></div>` : ''}
   </article>
   <div class="row row--between row--wrap" style="margin-top:18px;"><div>${prev ? `<a class="btn btn--ghost btn--sm" href="#/quiz/q/${esc(prev.id)}">${icon('arrowRight', 14)} 上一题</a>` : ''}</div><div>${next ? `<a class="btn btn--accent btn--sm" href="#/quiz/q/${esc(next.id)}">下一题 ${icon('arrowRight', 14)}</a>` : ''}</div></div>
   ${wrong ? `<div class="callout callout--warn" style="margin-top:16px;">${icon('alert', 16)}<div>这道题在你的错题本里。做完后点“我会了”会自动移出。</div></div>` : ''}`;
@@ -492,10 +567,97 @@ function renderWorkspace() {
   <section class="section"><div class="callout callout--warn">${icon('alert', 17)}<div><strong>数据说明：</strong>本站不注册账号、不上传学习数据。清除浏览器数据会丢失本机进度，建议定期导出 JSON 备份。<button class="btn btn--danger btn--sm" type="button" data-reset-progress style="margin-left:10px;">${icon('trash', 13)} 清空学习进度</button></div></div></section>`;
 }
 
+/* ── 习题册（按原书章节顺序） ─────────────────────────────────────────── */
+function bookQuestionRow(q, i) {
+  const st = Store.get();
+  const wrong = Boolean(st.wrong[q.id]);
+  return `<article class="res-card book-q-card">
+    <div class="res-card__top"><div class="res-card__badges"><span class="badge badge--soft">第 ${i + 1} 题</span><span class="badge badge--soft">${esc(typeLabel(q.type))}</span>${wrong ? '<span class="badge badge--soft" style="color:var(--red);">错题</span>' : ''}</div></div>
+    <h3><a href="#/quiz/q/${esc(q.id)}">${esc(q.title || q.id)}</a></h3>
+    <p class="res-card__why">${esc(questionExcerpt(q))}</p>
+    <div class="res-card__foot"><a class="res-card__link" href="#/quiz/q/${esc(q.id)}">查看题目与解析 ${icon('arrowRight', 14)}</a><span class="small muted">${esc(questionStatus(q))}</span></div>
+  </article>`;
+}
+function renderBook(ctx) {
+  if (ctx.segments[0]) return renderBookSection(ctx, ctx.segments[0]);
+  const filter = ctx.query.chapter || '全部';
+  const sections = filter === '全部' ? BOOK_SECTIONS : BOOK_SECTIONS.filter((s) => s.chapter === filter);
+  const chapters = CHAPTERS.filter((c) => BOOK_SECTIONS.some((s) => s.chapter === c.id));
+  return `
+  ${pageHead('EXERCISE BOOK', '习题册 · 按章节顺序', '按原书小节顺序整理：每一节先读精讲，再按题号依次练习。题目保留原书顺序，答案与解析在每题内。', `<a class="btn btn--soft btn--sm" href="#/quiz">${icon('target', 14)} 进入题库</a>`)}
+  <div class="res-toolbar"><div class="res-filter-row"><span class="res-filter-label">章节</span><div class="res-chips"><button type="button" class="filter-chip ${filter === '全部' ? 'is-active' : ''}" data-book-chapter="全部">全部</button>${chapters.map((c) => `<button type="button" class="filter-chip ${filter === c.id ? 'is-active' : ''}" data-book-chapter="${esc(c.id)}">${esc(c.title)}</button>`).join('')}</div></div></div>
+  ${chapters.filter((c) => sections.some((s) => s.chapter === c.id)).map((c) => `<section class="section"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">CHAPTER ${String(c.no).padStart(2, '0')}</div><h2>${esc(c.title)}</h2></div><a class="section-head__link" href="#/learn/ch/${esc(c.id)}">回到本章知识笔记 ${icon('arrowRight', 14)}</a></div><div class="book-grid">${sections.filter((s) => s.chapter === c.id).map(bookSectionCard).join('')}</div></section>`).join('')}`;
+}
+function renderBookSection(ctx, id) {
+  const s = BOOK_SECTIONS.find((x) => x.id === id);
+  if (!s) return emptyState('这一节不存在', '请返回习题册重新选择。', 'alert');
+  const qs = (s.questionIds || []).map((qid) => questionMap.get(qid)).filter(Boolean);
+  const note = noteMap.get(s.noteId);
+  return `
+  <div class="row row--between row--wrap" style="margin-bottom:14px;"><a class="btn btn--ghost btn--sm" href="#/book">${icon('arrowRight', 14)} 返回习题册</a><div class="btn-row">${note ? `<a class="btn btn--soft btn--sm" href="#/learn/note/${esc(note.id)}">${icon('book', 14)} 先读本节精讲</a>` : ''}<a class="btn btn--accent btn--sm" href="#/quiz/q/${esc(qs[0]?.id || '')}">${icon('play', 14)} 从第 1 题开始</a></div></div>
+  ${pageHead(`EXERCISE ${esc(s.id)}`, esc(s.title), `原书 ${esc(s.pages || '')} · 共 ${qs.length} 题 · 按原书题号顺序排列。建议先自己做，再点开答案与解析。`)}
+  <div class="callout" style="margin-bottom:18px;">${icon('info', 17)}<div><strong>本节顺序：</strong>概念精讲 → 知识点巩固练习 → 练习题 → 思考题。做完一题点“查看题目与解析”，错题会自动进入错题本。</div></div>
+  <div class="grid grid--2">${qs.map(bookQuestionRow).join('')}</div>`;
+}
+
+/* ── 知识图谱 ─────────────────────────────────────────────────────────── */
+function renderGraph(ctx) {
+  const notes = CONCEPT_NOTES.filter((n) => CHAPTERS.some((c) => c.id === n.chapter));
+  const chapters = CHAPTERS.filter((c) => notes.some((n) => n.chapter === c.id));
+  const total = notes.length || 1;
+  const outerR = 300, innerR = 132, cx = 500, cy = 350;
+  const pos = new Map();
+  let cursor = -Math.PI / 2;
+  chapters.forEach((c) => {
+    const list = notes.filter((n) => n.chapter === c.id);
+    const span = (list.length / total) * Math.PI * 2;
+    list.forEach((n, j) => {
+      const a = cursor + ((j + 0.5) / list.length) * span;
+      pos.set(n.id, { x: cx + outerR * Math.cos(a), y: cy + outerR * Math.sin(a) });
+    });
+    const mid = cursor + span / 2;
+    pos.set('hub-' + c.id, { x: cx + innerR * Math.cos(mid), y: cy + innerR * Math.sin(mid) });
+    cursor += span;
+  });
+  const colors = ['#b84a32', '#3d6b8c', '#8a6a2f', '#3f7a5a', '#6b5b95', '#9b4f6b', '#2f7f7f', '#7a5a3a', '#555f6d'];
+  const colorOf = (id) => colors[Math.max(0, chapters.findIndex((c) => c.id === id)) % colors.length];
+  const edges = [];
+  const seen = new Set();
+  notes.forEach((n) => {
+    const hub = 'hub-' + n.chapter;
+    if (pos.has(hub)) edges.push({ a: n.id, b: hub, kind: 'hub' });
+    (n.links || []).forEach((id) => {
+      if (!pos.has(id) || id === n.id) return;
+      const key = [n.id, id].sort().join('|');
+      if (seen.has(key)) return;
+      seen.add(key);
+      edges.push({ a: n.id, b: id, kind: 'link' });
+    });
+  });
+  const edgeSvg = edges.map((e) => {
+    const a = pos.get(e.a), b = pos.get(e.b);
+    if (!a || !b) return '';
+    return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="graph-edge ${e.kind === 'link' ? 'graph-edge--link' : 'graph-edge--hub'}"/>`;
+  }).join('');
+  const nodeSvg = notes.map((n) => {
+    const p = pos.get(n.id); if (!p) return '';
+    return `<a href="#/learn/note/${esc(n.id)}" class="graph-node"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${colorOf(n.chapter)}"/><title>${esc(n.title)}</title></a>`;
+  }).join('');
+  const hubSvg = chapters.map((c) => {
+    const p = pos.get('hub-' + c.id); if (!p) return '';
+    return `<g class="graph-hub"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="20" fill="${colorOf(c.id)}"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="middle">${esc(String(c.no))}</text><title>${esc(c.title)}</title></g>`;
+  }).join('');
+  return `
+  ${pageHead('KNOWLEDGE GRAPH', '知识图谱', '每一篇笔记是一个节点，章节中心是章节点；连线表示笔记之间的引用与前置关系。点击节点可直接进入笔记。', `<a class="btn btn--soft btn--sm" href="#/learn">${icon('book', 14)} 回到知识笔记</a>`)}
+  <div class="card graph-card"><div class="graph-legend">${chapters.map((c, i) => `<span><i style="background:${colors[i % colors.length]}"></i>${esc(c.title)}</span>`).join('')}</div><svg class="graph-svg" viewBox="0 0 1000 700" role="img" aria-label="知识图谱">${edgeSvg}${hubSvg}${nodeSvg}</svg><p class="small muted" style="text-align:center;">共 ${notes.length} 个知识节点 · ${edges.filter((e) => e.kind === 'link').length} 条笔记引用 · 鼠标悬停节点可看标题</p></div>`;
+}
+
 /* ── 页面注册 ─────────────────────────────────────────────────────────── */
 const PAGES = {
   home: { title: '总览', render: renderHome },
   learn: { title: '知识章节', render: renderLearn },
+  book: { title: '习题册', render: renderBook },
+  graph: { title: '知识图谱', render: renderGraph },
   quiz: { title: '题库', render: renderQuiz },
   exams: { title: '总复习与模拟卷', render: renderExams },
   formula: { title: '公式速查', render: renderFormula },
@@ -531,7 +693,7 @@ function renderRoute() {
 /* ── 导航/主题/搜索 ───────────────────────────────────────────────────── */
 function buildNav() {
   const nav = document.getElementById('sidebarNav');
-  nav.innerHTML = NAV.map((group) => `<div class="nav__group"><div class="nav__label">${esc(group.label)}</div>${group.items.map((item) => `<a class="nav__item" href="#/${esc(item.path)}" data-nav="${esc(item.id)}">${icon(item.icon, 18)}<span class="nav__item-text"><span class="nav__item-title">${esc(item.label)}</span><span class="nav__item-desc">${esc(item.desc || '')}</span></span></a>`).join('')}</div>`).join('');
+  nav.innerHTML = NAV_ALL.map((group) => `<div class="nav__group"><div class="nav__label">${esc(group.label)}</div>${group.items.map((item) => `<a class="nav__item" href="#/${esc(item.path)}" data-nav="${esc(item.id)}">${icon(item.icon, 18)}<span class="nav__item-text"><span class="nav__item-title">${esc(item.label)}</span><span class="nav__item-desc">${esc(item.desc || '')}</span></span></a>`).join('')}</div>`).join('');
 }
 function setActiveNav(pageId) {
   document.querySelectorAll('[data-nav]').forEach((el) => {
@@ -584,9 +746,10 @@ function toggleTheme() { Store.setTheme(Store.get().theme === 'dark' ? 'light' :
 
 function buildSearchIndex() {
   const items = [];
-  NAV.flatMap((g) => g.items).forEach((it) => items.push({ group: '页面', title: it.label, sub: it.desc || '', type: '页面', href: `#/${it.path}`, icon: it.icon, keys: `${it.label} ${it.desc || ''}` }));
+  NAV_ALL.flatMap((g) => g.items).forEach((it) => items.push({ group: '页面', title: it.label, sub: it.desc || '', type: '页面', href: `#/${it.path}`, icon: it.icon, keys: `${it.label} ${it.desc || ''}` }));
   CHAPTERS.forEach((c) => items.push({ group: '章节', title: c.title, sub: c.summary || c.subtitle || '', type: '章节', href: `#/learn/ch/${c.id}`, icon: 'layers', keys: `${c.title} ${c.summary || ''} ${c.subtitle || ''}` }));
-  NOTES.forEach((n) => items.push({ group: '笔记', title: n.title, sub: n.excerpt || '', type: '笔记', href: `#/learn/note/${n.id}`, icon: 'book', keys: `${n.title} ${n.excerpt || ''} ${(n.tags || []).join(' ')}` }));
+  NOTES.forEach((n) => items.push({ group: n.kind === 'exercise' ? '习题精讲' : '笔记', title: n.title, sub: n.excerpt || '', type: n.kind === 'exercise' ? '习题' : '笔记', href: `#/learn/note/${n.id}`, icon: n.kind === 'exercise' ? 'target' : 'book', keys: `${n.title} ${n.excerpt || ''} ${(n.tags || []).join(' ')}` }));
+  BOOK_SECTIONS.forEach((s) => items.push({ group: '习题册', title: s.title, sub: `${chapterLabel(s.chapter)} · ${s.count} 题`, type: '小节', href: `#/book/${s.id}`, icon: 'target', keys: `${s.title} ${s.pages || ''} ${s.id}` }));
   QUESTIONS.forEach((q) => items.push({ group: '题目', title: q.title || `题目 ${q.id}`, sub: `${chapterLabel(q.chapter)} · ${typeLabel(q.type)}`, type: '题目', href: `#/quiz/q/${q.id}`, icon: 'target', keys: `${q.title || ''} ${q.excerpt || ''} ${q.question || ''} ${q.source || ''}` }));
   EXAMS.forEach((e) => items.push({ group: '模拟卷', title: e.title, sub: e.subtitle || '', type: '试卷', href: `#/exams/${e.id}`, icon: 'file', keys: `${e.title} ${e.subtitle || ''} ${e.coverage || ''}` }));
   FORMULAS.forEach((g) => g.items.forEach((it) => items.push({ group: '公式', title: it.name, sub: g.group, type: '公式', href: `#/formula?q=${encodeURIComponent(it.name)}`, icon: 'zap', keys: `${it.name} ${it.formula} ${it.note || ''} ${g.group}` })));
@@ -658,6 +821,8 @@ appEl.addEventListener('click', (e) => {
   if (random) { const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)]; if (q) navigate(`quiz/q/${q.id}`); return; }
   const qc = e.target.closest('[data-quiz-chapter]');
   if (qc) { ui.quizChapter = qc.dataset.quizChapter; if (location.hash.includes('?')) history.replaceState(null, '', '#/quiz'); renderRoute(); return; }
+  const bc = e.target.closest('[data-book-chapter]');
+  if (bc) { navigate(bc.dataset.bookChapter === '全部' ? 'book' : `book?chapter=${bc.dataset.bookChapter}`); return; }
   const qt = e.target.closest('[data-quiz-type]');
   if (qt) { ui.quizType = qt.dataset.quizType; if (location.hash.includes('?')) history.replaceState(null, '', '#/quiz'); renderRoute(); return; }
   const qs = e.target.closest('[data-quiz-status]');
