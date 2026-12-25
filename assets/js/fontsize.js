@@ -19,15 +19,12 @@
     style.id = 'fontsize-style';
     style.textContent = [
       '.page, #view, .view { zoom: var(--content-zoom, 1); }',
-      'html[data-fontsize="2"] .page, html[data-fontsize="2"] #view, html[data-fontsize="2"] .view { width: calc(100% / 1.1); }',
-      'html[data-fontsize="3"] .page, html[data-fontsize="3"] #view, html[data-fontsize="3"] .view { width: calc(100% / 1.2); }',
-      'html[data-fontsize="4"] .page, html[data-fontsize="4"] #view, html[data-fontsize="4"] .view { width: calc(100% / 1.3); }',
       '.fontsize-ctl { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 2px; flex: none; }',
       '.fontsize-btn { border: 0; background: transparent; color: var(--ink-2); font: 600 12px/1 var(--font-sans); padding: 6px 7px; border-radius: 7px; cursor: pointer; }',
       '.fontsize-btn:hover { background: var(--surface-2); color: var(--accent); }',
       '.fontsize-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }',
       '.fontsize-ctl__label { min-width: 32px; text-align: center; font-size: 11px; color: var(--muted); user-select: none; }',
-      '@media (max-width: 900px) { .fontsize-ctl__label { display: none; } .fontsize-ctl { padding: 1px; } .fontsize-btn { padding: 5px 6px; } }'
+      '@media (max-width: 900px) { .fontsize-ctl__label { display: none; } .fontsize-ctl { padding: 1px; } .fontsize-btn { padding: 5px 6px; } html[data-fontsize="2"] .page, html[data-fontsize="2"] #view, html[data-fontsize="2"] .view { width: calc(100% / 1.1); } html[data-fontsize="3"] .page, html[data-fontsize="3"] #view, html[data-fontsize="3"] .view { width: calc(100% / 1.2); } html[data-fontsize="4"] .page, html[data-fontsize="4"] #view, html[data-fontsize="4"] .view { width: calc(100% / 1.3); } }'
     ].join('\n');
     document.head.appendChild(style);
   }
